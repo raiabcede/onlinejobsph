@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OJP Application Generator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>OJP App Generator</h1>
+      <p class="subtitle">Generate ChatGPT prompts for job applications</p>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="profile">My Profile</button>
+      <button class="tab" data-tab="generate">Generate</button>
+    </nav>
+
+    <!-- PROFILE TAB -->
+    <section id="tab-profile" class="tab-content active">
+      <div class="form-group">
+        <label for="chatgpt-link">ChatGPT Conversation Link</label>
+        <input type="url" id="chatgpt-link" placeholder="https://chatgpt.com/c/..." />
+        <span class="hint">Paste an existing ChatGPT conversation to reuse it</span>
+      </div>
+
+      <div class="form-group">
+        <label>Skills & Experience</label>
+        <div id="skills-list"></div>
+        <div class="skill-input-row">
+          <input type="text" id="new-skill" placeholder="e.g. React.js" />
+          <input type="number" id="new-years" placeholder="Years" min="0" max="50" />
+          <button id="add-skill-btn" class="btn-small">Add</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="description">About Me / Cover Letter Intro</label>
+        <textarea id="description" rows="4" placeholder="Brief description about yourself, your strengths, what you bring to the table..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="resume">Resume / Work Experience</label>
+        <textarea id="resume" rows="6" placeholder="Paste your resume or key work experience here..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="writing-mood">Writing Style / Mood</label>
+        <input type="text" id="writing-mood" placeholder="e.g. short, direct to the point, no fancy words" />
+        <span class="hint">Describe how you want applications to sound</span>
+      </div>
+
+      <button id="save-profile" class="btn-primary">Save Profile</button>
+      <span id="save-status" class="save-status"></span>
+
+      <hr />
+
+      <div class="export-import">
+        <button id="export-btn" class="btn-secondary">Export Profile</button>
+        <button id="import-btn" class="btn-secondary">Import Profile</button>
+        <input type="file" id="import-file" accept=".json" class="hidden" />
+      </div>
+    </section>
+
+    <!-- GENERATE TAB -->
+    <section id="tab-generate" class="tab-content">
+      <div class="job-info">
+        <h3>Job Details <span class="auto-badge">auto-detected</span></h3>
+        <div id="job-status" class="status-msg">Click "Fetch Job" to scrape the current tab</div>
+
+        <div class="form-group">
+          <label for="job-title">Job Title</label>
+          <input type="text" id="job-title" placeholder="Will be auto-filled..." />
+        </div>
+        <div class="form-group">
+          <label for="job-description">Job Overview / Description</label>
+          <textarea id="job-description" rows="5" placeholder="Will be auto-filled..."></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group half">
+            <label for="job-type">Type of Work</label>
+            <input type="text" id="job-type" placeholder="Full-time, Part-time..." />
+          </div>
+          <div class="form-group half">
+            <label for="job-salary">Wage / Salary</label>
+            <input type="text" id="job-salary" placeholder="e.g. $500/month" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group half">
+            <label for="job-hours">Hours per Week</label>
+            <input type="text" id="job-hours" placeholder="e.g. 40" />
+          </div>
+          <div class="form-group half">
+            <label for="job-skills">Required Skills</label>
+            <input type="text" id="job-skills" placeholder="e.g. PHP, Laravel" />
+          </div>
+        </div>
+
+        <button id="fetch-job" class="btn-secondary">Fetch Job from Current Tab</button>
+      </div>
+
+      <hr />
+
+      <button id="generate-btn" class="btn-primary">Generate ChatGPT Prompt</button>
+
+      <div id="output-section" class="hidden">
+        <label>Generated Prompt:</label>
+        <textarea id="generated-prompt" rows="10" readonly></textarea>
+        <div class="action-buttons">
+          <button id="copy-btn" class="btn-secondary">Copy to Clipboard</button>
+          <button id="open-chatgpt" class="btn-primary">Open in ChatGPT</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

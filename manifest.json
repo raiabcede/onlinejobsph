@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "OnlineJobs.ph Application Generator",
+  "version": "1.0.0",
+  "description": "Generate ChatGPT prompts to create job applications for OnlineJobs.ph listings",
+  "permissions": ["activeTab", "storage", "scripting"],
+  "host_permissions": ["https://www.onlinejobs.ph/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}
