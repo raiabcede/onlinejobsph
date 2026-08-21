@@ -230,6 +230,31 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("job-hours").value = job.hoursPerWeek || "";
         document.getElementById("job-skills").value = job.skills || "";
 
+        // Show identifier & email notice if employer wants email applications
+        const emailNotice = document.getElementById("email-notice");
+        const emailRow = document.getElementById("email-row");
+        const identifierLine = document.getElementById("identifier-line");
+
+        if (job.identifier) {
+          document.getElementById("job-identifier").textContent = job.identifier;
+          identifierLine.classList.remove("hidden");
+        } else {
+          identifierLine.classList.add("hidden");
+        }
+
+        if (job.email) {
+          document.getElementById("job-email").textContent = job.email;
+          emailRow.classList.remove("hidden");
+        } else {
+          emailRow.classList.add("hidden");
+        }
+
+        if (job.identifier || job.email) {
+          emailNotice.classList.remove("hidden");
+        } else {
+          emailNotice.classList.add("hidden");
+        }
+
         statusEl.textContent = "Job details fetched successfully!";
         statusEl.className = "status-msg success";
       } else {
@@ -240,6 +265,16 @@ document.addEventListener("DOMContentLoaded", () => {
       statusEl.textContent = "Error: " + err.message;
       statusEl.className = "status-msg error";
     }
+  });
+
+  // --- Copy email on click ---
+  document.getElementById("job-email").addEventListener("click", () => {
+    const email = document.getElementById("job-email").textContent;
+    navigator.clipboard.writeText(email).then(() => {
+      const badge = document.getElementById("email-copied");
+      badge.classList.remove("hidden");
+      setTimeout(() => badge.classList.add("hidden"), 1500);
+    });
   });
 
   // --- Generate prompt ---

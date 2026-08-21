@@ -32,6 +32,22 @@
       .filter((t) => t.length > 0)
       .join(", ");
 
+    // Identifier & email - shown when employer wants application sent via email
+    const identifier = getFieldByHeading("IDENTIFIER");
+
+    // Employer email - only from job description/overview
+    let email = "";
+    if (descEl) {
+      const descMailto = descEl.querySelector('a[href^="mailto:"]');
+      if (descMailto) {
+        email = descMailto.href.replace("mailto:", "").split("?")[0].trim();
+      }
+      if (!email) {
+        const descMatch = descEl.innerText.match(/[\w.+-]+@[\w-]+\.[\w.]+/);
+        if (descMatch) email = descMatch[0];
+      }
+    }
+
     return {
       title,
       description: description.substring(0, 5000),
@@ -39,6 +55,8 @@
       salary,
       hoursPerWeek,
       skills,
+      identifier,
+      email,
       url: window.location.href,
     };
   }

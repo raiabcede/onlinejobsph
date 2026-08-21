@@ -77,6 +77,17 @@
       <div class="job-info">
         <h3>Job Details <span class="auto-badge">auto-detected</span></h3>
         <div id="job-status" class="status-msg">Click "Fetch Job" to scrape the current tab</div>
+        <div id="email-notice" class="email-notice hidden">
+          <strong>Send application via email.</strong>
+          <span id="identifier-line"> Include this identifier in your subject line:
+            <span id="job-identifier" class="identifier-value"></span>
+          </span>
+          <div id="email-row" class="email-row hidden">
+            <span>Send to:</span>
+            <span id="job-email" class="email-value" title="Click to copy"></span>
+            <span id="email-copied" class="copied-badge hidden">Copied!</span>
+          </div>
+        </div>
 
         <div class="form-group">
           <label for="job-title">Job Title</label>

@@ -324,6 +324,57 @@ header h1 {
   color: #721c24;
 }
 
+.email-notice {
+  font-size: 12px;
+  color: #856404;
+  background: #fff3cd;
+  border: 1px solid #ffc107;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+.identifier-value {
+  display: inline-block;
+  font-weight: 700;
+  background: #ffeeba;
+  padding: 1px 6px;
+  border-radius: 4px;
+  user-select: all;
+  cursor: text;
+}
+
+.email-row {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.email-value {
+  font-weight: 700;
+  color: #0d6efd;
+  background: #e7f1ff;
+  padding: 2px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.email-value:hover {
+  background: #cce0ff;
+}
+
+.copied-badge {
+  font-size: 10px;
+  color: #155724;
+  background: #d4edda;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
 hr {
   border: none;
   border-top: 1px solid #dee2e6;
