@@ -46,7 +46,6 @@ document.addEventListener("DOMContentLoaded", () => {
     nameInput.focus();
   });
 
-  // Allow Enter key to add skill
   document.getElementById("new-skill").addEventListener("keydown", (e) => {
     if (e.key === "Enter") document.getElementById("add-skill-btn").click();
   });
@@ -54,37 +53,153 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.key === "Enter") document.getElementById("add-skill-btn").click();
   });
 
-  // --- Save / Load profile ---
-  function loadProfile() {
-    chrome.storage.local.get(["profile"], (result) => {
-      if (result.profile) {
-        const p = result.profile;
-        document.getElementById("chatgpt-link").value = p.chatgptLink || "";
-        document.getElementById("description").value = p.description || "";
-        document.getElementById("resume").value = p.resume || "";
-        document.getElementById("writing-mood").value = p.writingMood || "";
-        skills = p.skills || [];
-        renderSkills();
-      }
-    });
+  // --- Multi-profile management ---
+  const profileSelect = document.getElementById("profile-select");
+
+  function generateId() {
+    return "p_" + Date.now() + "_" + Math.random().toString(36).substring(2, 7);
   }
 
-  document.getElementById("save-profile").addEventListener("click", () => {
-    const profile = {
+  function getFormData() {
+    return {
       chatgptLink: document.getElementById("chatgpt-link").value.trim(),
       description: document.getElementById("description").value.trim(),
       resume: document.getElementById("resume").value.trim(),
       writingMood: document.getElementById("writing-mood").value.trim(),
-      skills,
+      skills: [...skills],
     };
-    chrome.storage.local.set({ profile }, () => {
-      const status = document.getElementById("save-status");
-      status.textContent = "Profile saved!";
-      setTimeout(() => (status.textContent = ""), 2000);
+  }
+
+  function populateForm(data) {
+    document.getElementById("chatgpt-link").value = data.chatgptLink || "";
+    document.getElementById("description").value = data.description || "";
+    document.getElementById("resume").value = data.resume || "";
+    document.getElementById("writing-mood").value = data.writingMood || "";
+    skills = data.skills || [];
+    renderSkills();
+  }
+
+  function renderProfileSelect(profiles, activeId) {
+    profileSelect.innerHTML = "";
+    Object.keys(profiles).forEach((id) => {
+      const opt = document.createElement("option");
+      opt.value = id;
+      opt.textContent = profiles[id].name;
+      if (id === activeId) opt.selected = true;
+      profileSelect.appendChild(opt);
+    });
+  }
+
+  function loadAll(callback) {
+    chrome.storage.local.get(["profiles", "activeProfileId"], (result) => {
+      let profiles = result.profiles;
+      let activeId = result.activeProfileId;
+
+      // Migrate from old single-profile format
+      if (!profiles) {
+        chrome.storage.local.get(["profile"], (old) => {
+          const defaultId = generateId();
+          const defaultData = old.profile || {};
+          profiles = {
+            [defaultId]: { name: "Default", data: defaultData },
+          };
+          activeId = defaultId;
+          chrome.storage.local.set({ profiles, activeProfileId: activeId }, () => {
+            chrome.storage.local.remove("profile");
+            callback(profiles, activeId);
+          });
+        });
+        return;
+      }
+
+      if (!activeId || !profiles[activeId]) {
+        activeId = Object.keys(profiles)[0];
+        chrome.storage.local.set({ activeProfileId: activeId });
+      }
+
+      callback(profiles, activeId);
+    });
+  }
+
+  function switchToProfile(profiles, id) {
+    const profileData = profiles[id] ? profiles[id].data : {};
+    populateForm(profileData);
+    chrome.storage.local.set({ activeProfileId: id });
+  }
+
+  // Initial load
+  loadAll((profiles, activeId) => {
+    renderProfileSelect(profiles, activeId);
+    switchToProfile(profiles, activeId);
+  });
+
+  // Switch profile on dropdown change
+  profileSelect.addEventListener("change", () => {
+    loadAll((profiles) => {
+      const id = profileSelect.value;
+      switchToProfile(profiles, id);
     });
   });
 
-  loadProfile();
+  // Add new profile
+  document.getElementById("add-profile-btn").addEventListener("click", () => {
+    const name = prompt("Enter new profile name:");
+    if (!name || !name.trim()) return;
+    loadAll((profiles, _activeId) => {
+      const newId = generateId();
+      profiles[newId] = { name: name.trim(), data: {} };
+      chrome.storage.local.set({ profiles, activeProfileId: newId }, () => {
+        renderProfileSelect(profiles, newId);
+        switchToProfile(profiles, newId);
+      });
+    });
+  });
+
+  // Rename profile
+  document.getElementById("rename-profile-btn").addEventListener("click", () => {
+    loadAll((profiles) => {
+      const id = profileSelect.value;
+      const current = profiles[id].name;
+      const name = prompt("Rename profile:", current);
+      if (!name || !name.trim()) return;
+      profiles[id].name = name.trim();
+      chrome.storage.local.set({ profiles }, () => {
+        renderProfileSelect(profiles, id);
+      });
+    });
+  });
+
+  // Delete profile
+  document.getElementById("delete-profile-btn").addEventListener("click", () => {
+    loadAll((profiles, activeId) => {
+      const keys = Object.keys(profiles);
+      if (keys.length <= 1) {
+        alert("You must have at least one profile.");
+        return;
+      }
+      const id = profileSelect.value;
+      if (!confirm('Delete profile "' + profiles[id].name + '"?')) return;
+      delete profiles[id];
+      const newActive = Object.keys(profiles)[0];
+      chrome.storage.local.set({ profiles, activeProfileId: newActive }, () => {
+        renderProfileSelect(profiles, newActive);
+        switchToProfile(profiles, newActive);
+      });
+    });
+  });
+
+  // --- Save profile ---
+  document.getElementById("save-profile").addEventListener("click", () => {
+    loadAll((profiles) => {
+      const id = profileSelect.value;
+      profiles[id].data = getFormData();
+      chrome.storage.local.set({ profiles }, () => {
+        const status = document.getElementById("save-status");
+        status.textContent = "Profile saved!";
+        setTimeout(() => (status.textContent = ""), 2000);
+      });
+    });
+  });
 
   // --- Fetch job from current tab ---
   document.getElementById("fetch-job").addEventListener("click", async () => {
@@ -129,8 +244,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // --- Generate prompt ---
   document.getElementById("generate-btn").addEventListener("click", () => {
-    chrome.storage.local.get(["profile"], (result) => {
-      const profile = result.profile || {};
+    loadAll((profiles) => {
+      const id = profileSelect.value;
+      const profile = profiles[id] ? profiles[id].data : {};
       const jobTitle = document.getElementById("job-title").value.trim();
       const jobDesc = document.getElementById("job-description").value.trim();
       const jobType = document.getElementById("job-type").value.trim();
@@ -148,7 +264,7 @@ document.addEventListener("DOMContentLoaded", () => {
         .map((s) => s.name + (s.years ? " (" + s.years + " years)" : ""))
         .join(", ");
 
-      let prompt = `You are an expert job application writer. Write a compelling, professional, and personalized job application letter for the following OnlineJobs.ph listing. The application should feel genuine, highlight relevant experience, and directly address the job requirements.
+      let promptText = `You are an expert job application writer. Write a compelling, professional, and personalized job application letter for the following OnlineJobs.ph listing. The application should feel genuine, highlight relevant experience, and directly address the job requirements.
 
 ---
 
@@ -157,12 +273,12 @@ document.addEventListener("DOMContentLoaded", () => {
 **Job Title:** ${jobTitle}
 `;
 
-      if (jobType) prompt += `**Type of Work:** ${jobType}\n`;
-      if (jobSalary) prompt += `**Wage/Salary:** ${jobSalary}\n`;
-      if (jobHours) prompt += `**Hours per Week:** ${jobHours}\n`;
-      if (jobSkills) prompt += `**Required Skills:** ${jobSkills}\n`;
+      if (jobType) promptText += `**Type of Work:** ${jobType}\n`;
+      if (jobSalary) promptText += `**Wage/Salary:** ${jobSalary}\n`;
+      if (jobHours) promptText += `**Hours per Week:** ${jobHours}\n`;
+      if (jobSkills) promptText += `**Required Skills:** ${jobSkills}\n`;
 
-      prompt += `
+      promptText += `
 **Job Overview:**
 ${jobDesc}
 
@@ -172,11 +288,11 @@ ${jobDesc}
 
 `;
 
-      if (mySkills) prompt += `**Skills:** ${mySkills}\n`;
-      if (profile.description) prompt += `**About Me:** ${profile.description}\n`;
-      if (profile.resume) prompt += `\n**Resume / Work Experience:**\n${profile.resume}\n`;
+      if (mySkills) promptText += `**Skills:** ${mySkills}\n`;
+      if (profile.description) promptText += `**About Me:** ${profile.description}\n`;
+      if (profile.resume) promptText += `\n**Resume / Work Experience:**\n${profile.resume}\n`;
 
-      prompt += `
+      promptText += `
 ---
 
 ## WRITING STYLE / MOOD
@@ -197,8 +313,15 @@ ${writingMood || "Professional yet conversational"}
 8. Do NOT include a subject line, just the application body.
 9. Do NOT make up experience I don't have - only reference skills and experience from my profile.`;
 
-      document.getElementById("generated-prompt").value = prompt;
+      document.getElementById("generated-prompt").value = promptText;
       document.getElementById("output-section").classList.remove("hidden");
+      document.getElementById("sticky-results").classList.remove("hidden");
+
+      navigator.clipboard.writeText(promptText).then(() => {
+        const btn = document.getElementById("copy-btn");
+        btn.textContent = "Copied!";
+        setTimeout(() => (btn.textContent = "Copy to Clipboard"), 1500);
+      });
     });
   });
 
@@ -214,8 +337,10 @@ ${writingMood || "Professional yet conversational"}
 
   // --- Open in ChatGPT ---
   document.getElementById("open-chatgpt").addEventListener("click", () => {
-    chrome.storage.local.get(["profile"], (result) => {
-      const link = (result.profile && result.profile.chatgptLink) ? result.profile.chatgptLink.trim() : "";
+    loadAll((profiles) => {
+      const id = profileSelect.value;
+      const profile = profiles[id] ? profiles[id].data : {};
+      const link = (profile.chatgptLink || "").trim();
       const url = link || "https://chatgpt.com/";
       chrome.tabs.create({ url });
     });
@@ -223,13 +348,17 @@ ${writingMood || "Professional yet conversational"}
 
   // --- Export profile ---
   document.getElementById("export-btn").addEventListener("click", () => {
-    chrome.storage.local.get(["profile"], (result) => {
-      const data = JSON.stringify(result.profile || {}, null, 2);
-      const blob = new Blob([data], { type: "application/json" });
+    loadAll((profiles) => {
+      const id = profileSelect.value;
+      const exportData = {
+        name: profiles[id].name,
+        data: profiles[id].data,
+      };
+      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "ojp-profile.json";
+      a.download = "ojp-profile-" + profiles[id].name.toLowerCase().replace(/\s+/g, "-") + ".json";
       a.click();
       URL.revokeObjectURL(url);
     });
@@ -246,17 +375,22 @@ ${writingMood || "Professional yet conversational"}
     const reader = new FileReader();
     reader.onload = (evt) => {
       try {
-        const profile = JSON.parse(evt.target.result);
-        chrome.storage.local.set({ profile }, () => {
-          document.getElementById("chatgpt-link").value = profile.chatgptLink || "";
-          document.getElementById("description").value = profile.description || "";
-          document.getElementById("resume").value = profile.resume || "";
-          document.getElementById("writing-mood").value = profile.writingMood || "";
-          skills = profile.skills || [];
-          renderSkills();
-          const status = document.getElementById("save-status");
-          status.textContent = "Profile imported!";
-          setTimeout(() => (status.textContent = ""), 2000);
+        const imported = JSON.parse(evt.target.result);
+        loadAll((profiles) => {
+          const newId = generateId();
+          // Support both new format {name, data} and old format (flat profile)
+          if (imported.name && imported.data) {
+            profiles[newId] = { name: imported.name, data: imported.data };
+          } else {
+            profiles[newId] = { name: file.name.replace(/\.json$/, ""), data: imported };
+          }
+          chrome.storage.local.set({ profiles, activeProfileId: newId }, () => {
+            renderProfileSelect(profiles, newId);
+            switchToProfile(profiles, newId);
+            const status = document.getElementById("save-status");
+            status.textContent = "Profile imported!";
+            setTimeout(() => (status.textContent = ""), 2000);
+          });
         });
       } catch {
         alert("Invalid JSON file.");

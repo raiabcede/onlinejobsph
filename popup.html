@@ -13,13 +13,21 @@
       <p class="subtitle">Generate ChatGPT prompts for job applications</p>
     </header>
 
+    <!-- PROFILE SELECTOR -->
+    <div class="profile-bar">
+      <select id="profile-select"></select>
+      <button id="add-profile-btn" class="profile-action-btn" title="New Profile">+</button>
+      <button id="rename-profile-btn" class="profile-action-btn" title="Rename Profile">&#9998;</button>
+      <button id="delete-profile-btn" class="profile-action-btn danger" title="Delete Profile">&times;</button>
+    </div>
+
     <nav class="tabs">
-      <button class="tab active" data-tab="profile">My Profile</button>
-      <button class="tab" data-tab="generate">Generate</button>
+      <button class="tab" data-tab="profile">My Profile</button>
+      <button class="tab active" data-tab="generate">Generate</button>
     </nav>
 
     <!-- PROFILE TAB -->
-    <section id="tab-profile" class="tab-content active">
+    <section id="tab-profile" class="tab-content">
       <div class="form-group">
         <label for="chatgpt-link">ChatGPT Conversation Link</label>
         <input type="url" id="chatgpt-link" placeholder="https://chatgpt.com/c/..." />
@@ -65,7 +73,7 @@
     </section>
 
     <!-- GENERATE TAB -->
-    <section id="tab-generate" class="tab-content">
+    <section id="tab-generate" class="tab-content active">
       <div class="job-info">
         <h3>Job Details <span class="auto-badge">auto-detected</span></h3>
         <div id="job-status" class="status-msg">Click "Fetch Job" to scrape the current tab</div>
@@ -98,23 +106,25 @@
             <input type="text" id="job-skills" placeholder="e.g. PHP, Laravel" />
           </div>
         </div>
-
-        <button id="fetch-job" class="btn-secondary">Fetch Job from Current Tab</button>
       </div>
-
-      <hr />
-
-      <button id="generate-btn" class="btn-primary">Generate ChatGPT Prompt</button>
 
       <div id="output-section" class="hidden">
         <label>Generated Prompt:</label>
         <textarea id="generated-prompt" rows="10" readonly></textarea>
-        <div class="action-buttons">
-          <button id="copy-btn" class="btn-secondary">Copy to Clipboard</button>
-          <button id="open-chatgpt" class="btn-primary">Open in ChatGPT</button>
-        </div>
       </div>
     </section>
+  </div>
+
+  <!-- STICKY ACTION BARS -->
+  <div class="sticky-bar">
+    <div id="sticky-results" class="sticky-row hidden">
+      <button id="copy-btn" class="btn-secondary">Copy to Clipboard</button>
+      <button id="open-chatgpt" class="btn-primary">Open in ChatGPT</button>
+    </div>
+    <div class="sticky-row">
+      <button id="fetch-job" class="btn-secondary">Fetch Job</button>
+      <button id="generate-btn" class="btn-primary">Generate Prompt</button>
+    </div>
   </div>
 
   <script src="popup.js"></script>

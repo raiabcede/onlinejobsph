@@ -10,6 +10,7 @@ body {
   font-size: 13px;
   color: #1a1a2e;
   background: #f8f9fa;
+  padding-bottom: 100px;
 }
 
 .container {
@@ -30,6 +31,60 @@ header h1 {
 .subtitle {
   font-size: 11px;
   color: #6c757d;
+}
+
+/* Profile selector bar */
+.profile-bar {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.profile-bar select {
+  flex: 1;
+  padding: 7px 8px;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  font-size: 12px;
+  font-family: inherit;
+  background: #fff;
+  cursor: pointer;
+}
+
+.profile-bar select:focus {
+  outline: none;
+  border-color: #0d6efd;
+  box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.15);
+}
+
+.profile-action-btn {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #dee2e6;
+  background: #fff;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  color: #495057;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+
+.profile-action-btn:hover {
+  background: #e7f1ff;
+  border-color: #0d6efd;
+  color: #0d6efd;
+}
+
+.profile-action-btn.danger:hover {
+  background: #f8d7da;
+  border-color: #dc3545;
+  color: #dc3545;
 }
 
 /* Tabs */
@@ -299,13 +354,29 @@ hr {
   resize: vertical;
 }
 
-.action-buttons {
+/* Sticky action bar */
+.sticky-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #fff;
+  border-top: 1px solid #dee2e6;
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08);
+  z-index: 100;
+  padding: 8px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sticky-row {
   display: flex;
   gap: 8px;
 }
 
-.action-buttons .btn-secondary,
-.action-buttons .btn-primary {
+.sticky-row .btn-secondary,
+.sticky-row .btn-primary {
   flex: 1;
 }
 
@@ -322,5 +393,5 @@ hr {
 }
 
 .hidden {
-  display: none;
+  display: none !important;
 }
