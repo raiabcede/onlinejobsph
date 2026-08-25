@@ -66,6 +66,7 @@ document.addEventListener("DOMContentLoaded", () => {
       description: document.getElementById("description").value.trim(),
       resume: document.getElementById("resume").value.trim(),
       writingMood: document.getElementById("writing-mood").value.trim(),
+      signature: document.getElementById("signature").value.trim(),
       skills: [...skills],
     };
   }
@@ -75,6 +76,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("description").value = data.description || "";
     document.getElementById("resume").value = data.resume || "";
     document.getElementById("writing-mood").value = data.writingMood || "";
+    document.getElementById("signature").value = data.signature || "";
     skills = data.skills || [];
     renderSkills();
   }
@@ -347,6 +349,10 @@ ${writingMood || "Professional yet conversational"}
 7. End with a clear call to action.
 8. Do NOT include a subject line, just the application body.
 9. Do NOT make up experience I don't have - only reference skills and experience from my profile.`;
+
+      if (profile.signature) {
+        promptText += `\n10. End the letter with this exact signature/closing (preserve formatting exactly as shown):\n\n${profile.signature}`;
+      }
 
       document.getElementById("generated-prompt").value = promptText;
       document.getElementById("output-section").classList.remove("hidden");
