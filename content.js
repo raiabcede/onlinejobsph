@@ -48,6 +48,73 @@
       }
     }
 
+    // Extract external links and form links from job description
+    let externalLinks = [];
+    let formLinks = [];
+    if (descEl) {
+      const allLinks = descEl.querySelectorAll("a[href]");
+      const formPatterns = [
+        "forms.google.com",
+        "docs.google.com/forms",
+        "forms.gle",
+        "typeform.com",
+        "jotform.com",
+        "surveymonkey.com",
+        "airtable.com/shr",
+        "tally.so",
+        "form.io",
+        "wufoo.com",
+        "cognito", // cognitoforms
+        "formstack.com",
+        "paperform.co",
+        "fillout.com",
+        "tripetto.app",
+      ];
+      // Regex patterns for generic form/apply URLs
+      const formRegexPatterns = [
+        /^https?:\/\/forms\./i,       // any "forms." subdomain
+        /\/apply\b/i,                  // /apply in path
+        /\/application\b/i,            // /application in path
+        /\/form[s]?\//i,               // /form/ or /forms/ in path
+      ];
+      const internalPatterns = ["onlinejobs.ph", "javascript:", "mailto:"];
+
+      allLinks.forEach((a) => {
+        const href = a.href.trim();
+        if (!href || href === "#") return;
+        const isInternal = internalPatterns.some((p) => href.includes(p));
+        if (isInternal) return;
+
+        const isForm = formPatterns.some((p) => href.toLowerCase().includes(p)) || formRegexPatterns.some((r) => r.test(href));
+        if (isForm) {
+          formLinks.push(href);
+        } else {
+          externalLinks.push(href);
+        }
+      });
+
+      // Also scan text for URLs not wrapped in <a> tags
+      const urlRegex = /https?:\/\/[^\s<>"']+/g;
+      const textUrls = descEl.innerText.match(urlRegex) || [];
+      const existingHrefs = new Set([...externalLinks, ...formLinks]);
+      textUrls.forEach((url) => {
+        if (existingHrefs.has(url)) return;
+        const isInternal = internalPatterns.some((p) => url.includes(p));
+        if (isInternal) return;
+        const isForm = formPatterns.some((p) => url.toLowerCase().includes(p)) || formRegexPatterns.some((r) => r.test(url));
+        if (isForm) {
+          formLinks.push(url);
+        } else {
+          externalLinks.push(url);
+        }
+        existingHrefs.add(url);
+      });
+
+      // Deduplicate
+      externalLinks = [...new Set(externalLinks)];
+      formLinks = [...new Set(formLinks)];
+    }
+
     return {
       title,
       description: description.substring(0, 5000),
@@ -57,6 +124,8 @@
       skills,
       identifier,
       email,
+      externalLinks,
+      formLinks,
       url: window.location.href,
     };
   }

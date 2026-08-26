@@ -82,7 +82,7 @@
     <section id="tab-generate" class="tab-content active">
       <div class="job-info">
         <h3>Job Details <span class="auto-badge">auto-detected</span></h3>
-        <div id="job-status" class="status-msg">Click "Fetch Job" to scrape the current tab</div>
+        <div id="job-status" class="status-msg">Click "Fetch & Generate" to get started</div>
         <div id="email-notice" class="email-notice hidden">
           <strong>Send application via email.</strong>
           <span id="identifier-line"> Include this identifier in your subject line:
@@ -93,6 +93,11 @@
             <span id="job-email" class="email-value" title="Click to copy"></span>
             <span id="email-copied" class="copied-badge hidden">Copied!</span>
           </div>
+        </div>
+
+        <div id="form-links-notice" class="form-links-notice hidden">
+          <strong>Application Form detected:</strong>
+          <div id="form-links-list" class="form-links-list"></div>
         </div>
 
         <div class="form-group">
@@ -125,6 +130,11 @@
         </div>
       </div>
 
+      <div id="external-links-notice" class="external-links-notice hidden">
+        <strong>External Links:</strong>
+        <ul id="external-links-list"></ul>
+      </div>
+
       <div id="output-section" class="hidden">
         <label>Generated Prompt:</label>
         <textarea id="generated-prompt" rows="10" readonly></textarea>
@@ -139,8 +149,7 @@
       <button id="open-chatgpt" class="btn-primary">Open in ChatGPT</button>
     </div>
     <div class="sticky-row">
-      <button id="fetch-job" class="btn-secondary">Fetch Job</button>
-      <button id="generate-btn" class="btn-primary">Generate Prompt</button>
+      <button id="generate-btn" class="btn-primary" style="flex:1">Fetch & Generate</button>
     </div>
   </div>
 

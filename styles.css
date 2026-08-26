@@ -443,6 +443,83 @@ hr {
   padding: 7px;
 }
 
+/* Form links notice (top, like email notice) */
+.form-links-notice {
+  font-size: 12px;
+  color: #856404;
+  background: #fff3cd;
+  border: 1px solid #ffc107;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+.form-link-row {
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.form-link-row a {
+  font-weight: 700;
+  color: #0d6efd;
+  background: #e7f1ff;
+  padding: 2px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  text-decoration: none;
+  font-size: 11px;
+  word-break: break-all;
+  transition: background 0.15s;
+}
+
+.form-link-row a:hover {
+  background: #cce0ff;
+  text-decoration: underline;
+}
+
+/* External links notice */
+.external-links-notice {
+  font-size: 12px;
+  background: #e8f4fd;
+  border: 1px solid #bee5eb;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+.external-links-notice strong {
+  color: #0c5460;
+}
+
+.external-links-notice ul {
+  margin: 4px 0 0 16px;
+  padding: 0;
+}
+
+.external-links-notice li {
+  margin-bottom: 3px;
+}
+
+.external-links-notice a {
+  color: #0d6efd;
+  text-decoration: none;
+  font-size: 11px;
+  word-break: break-all;
+}
+
+.external-links-notice a:hover {
+  text-decoration: underline;
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .hidden {
   display: none !important;
 }

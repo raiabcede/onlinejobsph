@@ -203,9 +203,72 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // --- Fetch job from current tab ---
-  document.getElementById("fetch-job").addEventListener("click", async () => {
+  // --- Copy email on click ---
+  document.getElementById("job-email").addEventListener("click", () => {
+    const email = document.getElementById("job-email").textContent;
+    navigator.clipboard.writeText(email).then(() => {
+      const badge = document.getElementById("email-copied");
+      badge.classList.remove("hidden");
+      setTimeout(() => badge.classList.add("hidden"), 1500);
+    });
+  });
+
+  // --- Helper: populate links UI ---
+  function populateLinks(job) {
+    const formNotice = document.getElementById("form-links-notice");
+    const formList = document.getElementById("form-links-list");
+    const externalNotice = document.getElementById("external-links-notice");
+    const externalList = document.getElementById("external-links-list");
+
+    formList.innerHTML = "";
+    externalList.innerHTML = "";
+
+    if (job.formLinks && job.formLinks.length > 0) {
+      job.formLinks.forEach((url) => {
+        const row = document.createElement("div");
+        row.className = "form-link-row";
+        const a = document.createElement("a");
+        a.href = "#";
+        a.textContent = url.length > 50 ? url.substring(0, 47) + "..." : url;
+        a.title = url;
+        a.addEventListener("click", (e) => {
+          e.preventDefault();
+          chrome.tabs.create({ url });
+        });
+        row.appendChild(a);
+        formList.appendChild(row);
+      });
+      formNotice.classList.remove("hidden");
+    } else {
+      formNotice.classList.add("hidden");
+    }
+
+    if (job.externalLinks && job.externalLinks.length > 0) {
+      job.externalLinks.forEach((url) => {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = "#";
+        a.textContent = url.length > 60 ? url.substring(0, 57) + "..." : url;
+        a.title = url;
+        a.addEventListener("click", (e) => {
+          e.preventDefault();
+          chrome.tabs.create({ url });
+        });
+        li.appendChild(a);
+        externalList.appendChild(li);
+      });
+      externalNotice.classList.remove("hidden");
+    } else {
+      externalNotice.classList.add("hidden");
+    }
+  }
+
+  // --- Fetch & Generate (merged) ---
+  document.getElementById("generate-btn").addEventListener("click", async () => {
     const statusEl = document.getElementById("job-status");
+    const generateBtn = document.getElementById("generate-btn");
+    generateBtn.disabled = true;
+    generateBtn.textContent = "Fetching...";
     statusEl.textContent = "Fetching job details...";
     statusEl.className = "status-msg";
 
@@ -215,6 +278,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!tab.url || !tab.url.includes("onlinejobs.ph")) {
         statusEl.textContent = "Please navigate to an OnlineJobs.ph job page first.";
         statusEl.className = "status-msg error";
+        generateBtn.disabled = false;
+        generateBtn.textContent = "Fetch & Generate";
         return;
       }
 
@@ -232,7 +297,7 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("job-hours").value = job.hoursPerWeek || "";
         document.getElementById("job-skills").value = job.skills || "";
 
-        // Show identifier & email notice if employer wants email applications
+        // Show identifier & email notice
         const emailNotice = document.getElementById("email-notice");
         const emailRow = document.getElementById("email-row");
         const identifierLine = document.getElementById("identifier-line");
@@ -257,51 +322,29 @@ document.addEventListener("DOMContentLoaded", () => {
           emailNotice.classList.add("hidden");
         }
 
-        statusEl.textContent = "Job details fetched successfully!";
+        // Show external & form links
+        populateLinks(job);
+
+        statusEl.textContent = "Job fetched! Generating prompt...";
         statusEl.className = "status-msg success";
-      } else {
-        statusEl.textContent = "Could not extract job details. You can fill them in manually.";
-        statusEl.className = "status-msg error";
-      }
-    } catch (err) {
-      statusEl.textContent = "Error: " + err.message;
-      statusEl.className = "status-msg error";
-    }
-  });
 
-  // --- Copy email on click ---
-  document.getElementById("job-email").addEventListener("click", () => {
-    const email = document.getElementById("job-email").textContent;
-    navigator.clipboard.writeText(email).then(() => {
-      const badge = document.getElementById("email-copied");
-      badge.classList.remove("hidden");
-      setTimeout(() => badge.classList.add("hidden"), 1500);
-    });
-  });
+        // Now generate the prompt
+        loadAll((profiles) => {
+          const id = profileSelect.value;
+          const profile = profiles[id] ? profiles[id].data : {};
+          const jobTitle = job.title || "";
+          const jobDesc = (job.description || "").substring(0, 5000);
+          const jobType = job.typeOfWork || "";
+          const jobSalary = job.salary || "";
+          const jobHours = job.hoursPerWeek || "";
+          const jobSkills = job.skills || "";
+          const writingMood = profile.writingMood || "";
 
-  // --- Generate prompt ---
-  document.getElementById("generate-btn").addEventListener("click", () => {
-    loadAll((profiles) => {
-      const id = profileSelect.value;
-      const profile = profiles[id] ? profiles[id].data : {};
-      const jobTitle = document.getElementById("job-title").value.trim();
-      const jobDesc = document.getElementById("job-description").value.trim();
-      const jobType = document.getElementById("job-type").value.trim();
-      const jobSalary = document.getElementById("job-salary").value.trim();
-      const jobHours = document.getElementById("job-hours").value.trim();
-      const jobSkills = document.getElementById("job-skills").value.trim();
-      const writingMood = profile.writingMood || "";
+          const mySkills = (profile.skills || [])
+            .map((s) => s.name + (s.years ? " (" + s.years + " years)" : ""))
+            .join(", ");
 
-      if (!jobTitle && !jobDesc) {
-        alert("Please fetch or enter job details first.");
-        return;
-      }
-
-      const mySkills = (profile.skills || [])
-        .map((s) => s.name + (s.years ? " (" + s.years + " years)" : ""))
-        .join(", ");
-
-      let promptText = `You are an expert job application writer. Write a compelling, professional, and personalized job application letter for the following OnlineJobs.ph listing. The application should feel genuine, highlight relevant experience, and directly address the job requirements.
+          let promptText = `You are an expert job application writer. Write a compelling, professional, and personalized job application letter for the following OnlineJobs.ph listing. The application should feel genuine, highlight relevant experience, and directly address the job requirements.
 
 ---
 
@@ -310,12 +353,12 @@ document.addEventListener("DOMContentLoaded", () => {
 **Job Title:** ${jobTitle}
 `;
 
-      if (jobType) promptText += `**Type of Work:** ${jobType}\n`;
-      if (jobSalary) promptText += `**Wage/Salary:** ${jobSalary}\n`;
-      if (jobHours) promptText += `**Hours per Week:** ${jobHours}\n`;
-      if (jobSkills) promptText += `**Required Skills:** ${jobSkills}\n`;
+          if (jobType) promptText += `**Type of Work:** ${jobType}\n`;
+          if (jobSalary) promptText += `**Wage/Salary:** ${jobSalary}\n`;
+          if (jobHours) promptText += `**Hours per Week:** ${jobHours}\n`;
+          if (jobSkills) promptText += `**Required Skills:** ${jobSkills}\n`;
 
-      promptText += `
+          promptText += `
 **Job Overview:**
 ${jobDesc}
 
@@ -325,11 +368,11 @@ ${jobDesc}
 
 `;
 
-      if (mySkills) promptText += `**Skills:** ${mySkills}\n`;
-      if (profile.description) promptText += `**About Me:** ${profile.description}\n`;
-      if (profile.resume) promptText += `\n**Resume / Work Experience:**\n${profile.resume}\n`;
+          if (mySkills) promptText += `**Skills:** ${mySkills}\n`;
+          if (profile.description) promptText += `**About Me:** ${profile.description}\n`;
+          if (profile.resume) promptText += `\n**Resume / Work Experience:**\n${profile.resume}\n`;
 
-      promptText += `
+          promptText += `
 ---
 
 ## WRITING STYLE / MOOD
@@ -348,22 +391,39 @@ ${writingMood || "Professional yet conversational"}
 6. Keep it concise (200-350 words).
 7. End with a clear call to action.
 8. Do NOT include a subject line, just the application body.
-9. Do NOT make up experience I don't have - only reference skills and experience from my profile.`;
+9. Do NOT make up experience I don't have - only reference skills and experience from my profile.
+10. IMPORTANT: If the job overview contains a "How to Apply" section or any specific application instructions (e.g. mention a keyword, answer specific questions, include a code/identifier, follow a specific format), you MUST follow those instructions exactly in the application. These take priority over general formatting rules.`;
 
-      if (profile.signature) {
-        promptText += `\n10. End the letter with this exact signature/closing (preserve formatting exactly as shown):\n\n${profile.signature}`;
+          if (profile.signature) {
+            promptText += `\n11. End the letter with this exact signature/closing (preserve formatting exactly as shown):\n\n${profile.signature}`;
+          }
+
+          document.getElementById("generated-prompt").value = promptText;
+          document.getElementById("output-section").classList.remove("hidden");
+          document.getElementById("sticky-results").classList.remove("hidden");
+
+          navigator.clipboard.writeText(promptText).then(() => {
+            const btn = document.getElementById("copy-btn");
+            btn.textContent = "Copied!";
+            setTimeout(() => (btn.textContent = "Copy to Clipboard"), 1500);
+          });
+
+          statusEl.textContent = "Prompt generated & copied!";
+          generateBtn.disabled = false;
+          generateBtn.textContent = "Fetch & Generate";
+        });
+      } else {
+        statusEl.textContent = "Could not extract job details. Fill them in manually and try again.";
+        statusEl.className = "status-msg error";
+        generateBtn.disabled = false;
+        generateBtn.textContent = "Fetch & Generate";
       }
-
-      document.getElementById("generated-prompt").value = promptText;
-      document.getElementById("output-section").classList.remove("hidden");
-      document.getElementById("sticky-results").classList.remove("hidden");
-
-      navigator.clipboard.writeText(promptText).then(() => {
-        const btn = document.getElementById("copy-btn");
-        btn.textContent = "Copied!";
-        setTimeout(() => (btn.textContent = "Copy to Clipboard"), 1500);
-      });
-    });
+    } catch (err) {
+      statusEl.textContent = "Error: " + err.message;
+      statusEl.className = "status-msg error";
+      generateBtn.disabled = false;
+      generateBtn.textContent = "Fetch & Generate";
+    }
   });
 
   // --- Copy to clipboard ---
